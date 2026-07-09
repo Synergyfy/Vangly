@@ -15,7 +15,7 @@ export default function OfflinePage() {
       </div>
       
       <h1 className="text-3xl font-extrabold text-[#1D1D1F] mb-4 tracking-tight">
-        You're Offline
+        You&apos;re Offline
       </h1>
       
       <p className="text-[#6E6E73] text-lg max-w-xs mb-10 leading-relaxed">

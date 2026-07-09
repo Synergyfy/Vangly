@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import './Input.css';
 
@@ -22,7 +22,8 @@ export const Input: React.FC<InputProps> = ({
   ...props 
 }) => {
   const [showPassword, setShowPassword] = useState(false);
-  const inputId = id || Math.random().toString(36).substring(7);
+  const generatedId = useId();
+  const inputId = id || generatedId;
 
   const isPassword = type === 'password';
   const currentType = isPassword ? (showPassword ? 'text' : 'password') : type;

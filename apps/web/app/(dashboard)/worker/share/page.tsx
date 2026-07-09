@@ -13,13 +13,9 @@ export default function ShareInvitePage() {
   const { user } = useAuth();
   const { settings } = useBrand();
   const [copied, setCopied] = useState(false);
-  const [baseUrl, setBaseUrl] = useState('https://harvite.app');
-  
-  React.useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setBaseUrl(window.location.origin);
-    }
-  }, []);
+  const [baseUrl] = useState(() =>
+    typeof window !== 'undefined' ? window.location.origin : 'https://harvite.app'
+  );
   
   const uniqueCode = user?.name?.toLowerCase().replace(/\s+/g, '-') || 'invite';
   const inviteLink = `${baseUrl}/f/${uniqueCode}`;

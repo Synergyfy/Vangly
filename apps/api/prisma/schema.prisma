@@ -11,27 +11,31 @@ datasource db {
 }
 
 model Organization {
-  id            String              @id
-  name          String
-  subdomain     String              @unique
-  primary_color String?
-  logo_url      String?
-  settings      Json?
-  brand         Json?
-  createdAt     DateTime            @default(now())
-  locations     Location[]
-  users         User[]
-  teams         Team[]
-  forms         Form[]
-  formResponses FormResponse[]
-  orgAuditLogs  OrgAuditLog[]
-  smsAuditLogs  SmsAuditLog[]
-  jobs          Job[]
-  templates     MessageTemplate[]
-  contacts      Contact[]
-  walletTxns    WalletTransaction[]
-  domains       CustomDomain[]
-  invites       InviteLink[]
+  id                      String              @id
+  name                    String
+  subdomain               String              @unique
+  primary_color           String?
+  logo_url                String?
+  settings                Json?
+  brand                   Json?
+  plan_type               String              @default("free")
+  subscription_status     String              @default("active")
+  location_limit_override Int                 @default(0)
+  subscription_expires_at DateTime?
+  createdAt               DateTime            @default(now())
+  locations               Location[]
+  users                   User[]
+  teams                   Team[]
+  forms                   Form[]
+  formResponses           FormResponse[]
+  orgAuditLogs            OrgAuditLog[]
+  smsAuditLogs            SmsAuditLog[]
+  jobs                    Job[]
+  templates               MessageTemplate[]
+  contacts                Contact[]
+  walletTxns              WalletTransaction[]
+  domains                 CustomDomain[]
+  invites                 InviteLink[]
 }
 
 model Location {
@@ -123,6 +127,7 @@ model OnboardingSession {
   city                        String?
   state                       String?
   country                     String?
+  selected_plan               String?
   createdAt                   DateTime  @default(now())
 }
 
@@ -426,4 +431,37 @@ model CustomDomain {
 
   @@index([organization_id])
   @@index([status])
+}
+
+model SubscriptionPlan {
+  id          String   @id
+  name        String   @unique
+  price       Int      // Monthly cost in Naira
+  features    String   // Newline separated list of features
+  color       String   // Hex or CSS Variable
+  limit_loc   Int      // Maximum location limit allowed
+  disabled    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model SalesRequest {
+  id        String   @id
+  plan      String
+  name      String
+  phone     String
+  address   String?
+  org_size  String?
+  needs     String?
+  org_name  String
+  status    String   @default("Pending")
+  createdAt DateTime @default(now())
+}
+
+model SystemConfig {
+  id        String   @id
+  key       String   @unique
+  value     Json
+  createdAt DateTime @default(now())
+  updated_at DateTime @updatedAt
 }

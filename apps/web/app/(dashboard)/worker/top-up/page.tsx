@@ -218,7 +218,7 @@ export default function TopUpPage() {
                 <CreditCard size={32} className="text-purple" />
               </div>
               <p className="payment-info-text">
-                You will be redirected to Paystack's secure checkout to complete
+                You will be redirected to Paystack&apos;s secure checkout to complete
                 your payment of <strong>₦{Number(amount).toLocaleString()}.00</strong>.
               </p>
             </div>

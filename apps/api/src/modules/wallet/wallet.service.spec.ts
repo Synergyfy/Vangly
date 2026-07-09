@@ -49,7 +49,10 @@ describe('WalletService', () => {
         create: jest.fn(),
         createMany: jest.fn(),
       },
-      $transaction: jest.fn(),
+      $transaction: jest.fn().mockImplementation((cb) => {
+        if (typeof cb === 'function') return cb(prisma);
+        return Promise.resolve(cb);
+      }),
     };
     jobs = { enqueue: jest.fn().mockResolvedValue({ jobId: 'job_1' }) };
     audit = { log: jest.fn() };

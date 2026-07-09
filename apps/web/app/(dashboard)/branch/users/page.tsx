@@ -1,6 +1,17 @@
 "use client";
 
 import React, { useState } from 'react';
+
+interface BranchUser {
+  id: string;
+  name: string;
+  type: string;
+  status: string;
+  invites: number;
+  attendance: number;
+  performance: number;
+  lastActive: string;
+}
 import { 
   Users, 
   UserPlus, 
@@ -28,7 +39,7 @@ export default function MonitorUsersPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [performanceFilter, setPerformanceFilter] = useState<'all' | 'high' | 'mid' | 'low'>('all');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedUser, setSelectedUser] = useState<BranchUser | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const users = [
@@ -149,7 +160,7 @@ export default function MonitorUsersPage() {
                       <button 
                         key={s} 
                         className={`filter-option ${statusFilter === s ? 'active' : ''}`}
-                        onClick={() => setStatusFilter(s as any)}
+                        onClick={() => setStatusFilter(s as 'all' | 'active' | 'inactive')}
                       >
                         {s.charAt(0).toUpperCase() + s.slice(1)}
                       </button>
@@ -163,7 +174,7 @@ export default function MonitorUsersPage() {
                       <button 
                         key={p} 
                         className={`filter-option ${performanceFilter === p ? 'active' : ''}`}
-                        onClick={() => setPerformanceFilter(p as any)}
+                        onClick={() => setPerformanceFilter(p as 'all' | 'high' | 'mid' | 'low')}
                       >
                         {p.charAt(0).toUpperCase() + p.slice(1)}
                       </button>

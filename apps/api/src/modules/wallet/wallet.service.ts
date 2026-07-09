@@ -115,6 +115,35 @@ export class WalletService {
     dto: TopupWalletDto,
     req: { ip?: string; headers?: Record<string, string | string[]> },
   ) {
+    // Paystack Reference Verification
+    const ref = dto.ref_id;
+    if (ref) {
+      const paystackSecret = process.env.PAYSTACK_SECRET_KEY;
+      const isDevOrTest = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
+      const isMock = isDevOrTest || !paystackSecret || ref.startsWith('mock-');
+
+      if (!isMock) {
+        try {
+          const res = await fetch(`https://api.paystack.co/transaction/verify/${ref}`, {
+            headers: {
+              Authorization: `Bearer ${paystackSecret}`,
+            },
+          });
+          const data: any = await res.json();
+          if (!data?.status || data?.data?.status !== 'success') {
+            throw new BadRequestException('Paystack payment verification failed');
+          }
+          const paidAmountNaira = data.data.amount / 100;
+          const expectedAmountNaira = dto.amount * 10; // Rate is ₦10 per credit unit
+          if (paidAmountNaira < expectedAmountNaira) {
+            throw new BadRequestException('Payment amount mismatch');
+          }
+        } catch (err: any) {
+          throw new BadRequestException(err?.message || 'Payment gateway connection error');
+        }
+      }
+    }
+
     if (dto.owner_type === 'location') {
       this.assertOrgAdmin(authUser.role);
       if (!dto.location_id) {

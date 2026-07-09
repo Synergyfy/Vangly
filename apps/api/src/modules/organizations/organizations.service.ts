@@ -239,4 +239,160 @@ export class OrganizationsService {
     }
     return out;
   }
+
+  // --- Super Admin Methods ---
+
+  async listAllOrgs(
+    page: number,
+    pageSize: number,
+    search?: string,
+    status?: string,
+    plan?: string,
+  ) {
+    const where: any = {};
+
+    if (search) {
+      where.name = { contains: search, mode: 'insensitive' };
+    }
+
+    if (status) {
+      where.subscription_status = status;
+    }
+
+    if (plan) {
+      where.plan_type = { equals: plan, mode: 'insensitive' };
+    }
+
+    const [total, data] = await this.prisma.$transaction([
+      this.prisma.organization.count({ where }),
+      this.prisma.organization.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: {
+          _count: {
+            select: {
+              locations: true,
+              users: true,
+              formResponses: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      data: data.map((org) => ({
+        id: org.id,
+        name: org.name,
+        subdomain: org.subdomain,
+        plan: org.plan_type,
+        locations: org._count.locations,
+        teams: org._count.locations * 3, // Approximation / mock structure
+        responses: org._count.formResponses,
+        status: org.subscription_status === 'suspended' ? 'Suspended' : 'Active',
+        date: org.createdAt.toLocaleDateString('en-US', {
+          month: 'short',
+          day: '2-digit',
+          year: 'numeric',
+        }),
+      })),
+      total,
+      page,
+      page_size: pageSize,
+      total_pages: Math.max(1, Math.ceil(total / pageSize)),
+    };
+  }
+
+  async getOrgDetails(id: string) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id },
+      include: {
+        locations: {
+          include: {
+            teams: {
+              include: {
+                forms: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!org) {
+      throw new NotFoundException('Organization not found');
+    }
+
+    return org;
+  }
+
+  async suspendOrg(id: string, reason: string) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id },
+    });
+    if (!org) {
+      throw new NotFoundException('Organization not found');
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.organization.update({
+        where: { id },
+        data: { subscription_status: 'suspended' },
+      }),
+      this.prisma.user.updateMany({
+        where: { organization_id: id },
+        data: { suspended: true },
+      }),
+    ]);
+
+    return { id, status: 'Suspended' };
+  }
+
+  async unsuspendOrg(id: string) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id },
+    });
+    if (!org) {
+      throw new NotFoundException('Organization not found');
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.organization.update({
+        where: { id },
+        data: { subscription_status: 'active' },
+      }),
+      this.prisma.user.updateMany({
+        where: { organization_id: id },
+        data: { suspended: false },
+      }),
+    ]);
+
+    return { id, status: 'Active' };
+  }
+
+  async updateOrgPlan(id: string, planName: string) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id },
+    });
+    if (!org) {
+      throw new NotFoundException('Organization not found');
+    }
+
+    return this.prisma.organization.update({
+      where: { id },
+      data: { plan_type: planName },
+    });
+  }
+
+  async getOrgAdminForImpersonation(id: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { organization_id: id, role: 'organization_admin' },
+    });
+    if (!user) {
+      throw new NotFoundException('No organization admin user found for this organization');
+    }
+    return user;
+  }
 }

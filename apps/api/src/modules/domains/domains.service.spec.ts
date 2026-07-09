@@ -11,6 +11,7 @@ jest.mock('nanoid', () => ({
 }));
 
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import { DomainsService } from './domains.service';
 import { DatabaseService as PrismaService } from '../../database/database.service';
 import { OrgAuditService } from '../../infra/audit/org-audit.service';
@@ -43,6 +44,7 @@ describe('DomainsService', () => {
         DomainsService,
         { provide: PrismaService, useValue: prisma },
         { provide: OrgAuditService, useValue: audit },
+        { provide: ConfigService, useValue: { get: jest.fn().mockReturnValue('development') } },
       ],
     }).compile();
     service = module.get(DomainsService);

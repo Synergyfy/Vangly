@@ -86,6 +86,12 @@ export class AuthMiddleware implements NestMiddleware {
     const path = url.split('?')[0];
 
     // Public patterns
+    if (method === 'GET' && path === '/api/subscriptions/plans') {
+      return true;
+    }
+    if (method === 'POST' && path === '/api/sales-requests') {
+      return true;
+    }
     if (method === 'POST' && path.startsWith('/api/auth/onboarding/')) {
       return true;
     }

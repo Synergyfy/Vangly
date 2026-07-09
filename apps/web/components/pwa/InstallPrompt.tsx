@@ -1,18 +1,28 @@
 'use client';
+/* eslint-disable react-hooks/set-state-in-effect */
 
 import React, { useState, useEffect } from 'react';
 import { Share, PlusSquare, X, Download } from 'lucide-react';
 import './InstallPrompt.css';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+interface NavigatorWithStandalone extends Navigator {
+  standalone?: boolean;
+}
+
 export default function InstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
 
   useEffect(() => {
     // Check if app is already installed
-    if (typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone)) {
+    if (typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as NavigatorWithStandalone).standalone)) {
       setIsStandalone(true);
       return;
     }
@@ -25,13 +35,13 @@ export default function InstallPrompt() {
     localStorage.setItem('pwa-prompt-shown', 'true');
 
     // Check if iOS
-    const isIOSDevice = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+    const isIOSDevice = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as Window & { MSStream?: unknown }).MSStream;
     setIsIOS(isIOSDevice);
 
     // Handle Android/Chrome install prompt
-    const handleBeforeInstallPrompt = (e: any) => {
+    const handleBeforeInstallPrompt = (e: Event) => {
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
       e.preventDefault();
-      setDeferredPrompt(e);
       
       // Show prompt after a delay to be non-intrusive
       androidTimer = setTimeout(() => {
@@ -126,7 +136,7 @@ export default function InstallPrompt() {
       {isIOS && (
         <div className="pwa-ios-hint">
           <Share size={16} className="pwa-ios-icon" />
-          <span>Tap Share then "Add to Home Screen"</span>
+          <span>Tap Share then &quot;Add to Home Screen&quot;</span>
           <PlusSquare size={16} className="pwa-ios-icon" />
         </div>
       )}

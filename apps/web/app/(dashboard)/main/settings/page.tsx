@@ -51,7 +51,7 @@ export default function SettingsPage() {
         <div className="header-left">
           <div className="header-badge">Organization Config</div>
           <h1>Global Settings</h1>
-          <p>Configure your organization network's global preferences and white-labeling.</p>
+          <p>Configure your organization network&apos;s global preferences and white-labeling.</p>
         </div>
       </header>
 

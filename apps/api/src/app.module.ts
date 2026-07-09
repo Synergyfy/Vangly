@@ -31,6 +31,9 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { DomainsModule } from './modules/domains/domains.module';
 import { UsersModule } from './modules/users/users.module';
 import { InvitesModule } from './modules/invites/invites.module';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
+import { SalesRequestsModule } from './modules/sales-requests/sales-requests.module';
+import { AdminStatsModule } from './modules/admin-stats/admin-stats.module';
 
 @Module({
   imports: [
@@ -65,6 +68,9 @@ import { InvitesModule } from './modules/invites/invites.module';
     DomainsModule,
     UsersModule,
     InvitesModule,
+    SubscriptionsModule,
+    SalesRequestsModule,
+    AdminStatsModule,
   ],
   controllers: [AppController],
   providers: [

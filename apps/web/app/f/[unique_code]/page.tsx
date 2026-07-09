@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, Suspense } from "react";
+import React, { useState, useRef, useEffect, Suspense } from "react";
 import { use } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -67,22 +67,25 @@ function FirstTimerForm({
 
   // Seed locationName from form data the first time it arrives (if not set via URL)
   const locationSeeded = useRef(false);
-  if (!locationSeeded.current && formQuery.data?.location_name && !locationNameParam && !locationName) {
-    locationSeeded.current = true;
-    // setState during render is safe in React when guarded by a ref flag
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    setLocationName(formQuery.data.location_name);
-  }
+  useEffect(() => {
+    if (!locationSeeded.current && formQuery.data?.location_name && !locationNameParam && !locationName) {
+      locationSeeded.current = true;
+      setLocationName(formQuery.data.location_name);
+    }
+  }, [formQuery.data, locationNameParam, locationName]);
 
   const trackScan = useTrackPublicScan();
   const submitForm = useSubmitPublicForm();
 
   // Fire-and-forget scan track on mount (run once via ref guard)
   const scanFired = useRef(false);
-  if (unique_code && !scanFired.current) {
-    scanFired.current = true;
-    trackScan.mutate({ publicId: unique_code, input: {} });
-  }
+  useEffect(() => {
+    if (unique_code && !scanFired.current) {
+      scanFired.current = true;
+      trackScan.mutate({ publicId: unique_code, input: {} });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unique_code]);
 
   const handleWorkerNameChange = (val: string) => {
     setWorkerName(val);

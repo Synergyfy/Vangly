@@ -1,6 +1,28 @@
 "use client";
 
 import React, { useState, useEffect, Suspense, useRef } from 'react';
+
+interface BranchFormField {
+  id: string;
+  type: string;
+  title: string;
+  description: string;
+  required: boolean;
+  showDescription: boolean;
+  options: string[];
+}
+
+interface BranchForm {
+  id: string;
+  title: string;
+  type: string;
+  status: string;
+  responses: number;
+  lastModified: string;
+  access: string;
+  fields: BranchFormField[];
+  distribution: Record<string, unknown>;
+}
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
   Users, 
@@ -174,7 +196,8 @@ function BranchDashboardContent() {
     conversions: '0%'
   };
 
-  const [forms, setForms] = useState<any[]>([]);
+/* eslint-disable react-hooks/set-state-in-effect */
+  const [forms, setForms] = useState<BranchForm[]>([]);
 
   useEffect(() => {
     if (formsQuery.data?.data) {
@@ -191,6 +214,7 @@ function BranchDashboardContent() {
       })));
     }
   }, [formsQuery.data]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const teamsData = (teamsQuery.data?.data ?? []).map((t) => ({
     id: t.id,
@@ -224,9 +248,10 @@ function BranchDashboardContent() {
   const [isFormBuilderOpen, setIsFormBuilderOpen] = useState(false);
   const [previewMode, setPreviewMode] = useState<'mobile' | 'desktop' | null>(null);
   const [formConfig, setFormConfig] = useState({ title: '', description: '', status: 'draft' as 'draft' | 'published' });
-  const [formFields, setFormFields] = useState<any[]>([]);
+  const [formFields, setFormFields] = useState<BranchFormField[]>([]);
   const [isFieldSelectorOpen, setIsFieldSelectorOpen] = useState(false);
   const [editingFormId, setEditingFormId] = useState<string | null>(null);
+  const fieldIdCounter = useRef(0);
 
   const fieldTypes = [
     { id: 'text', label: 'Short Text', icon: Type, cat: 'Standard', desc: 'Single line of text.' },
@@ -271,16 +296,17 @@ function BranchDashboardContent() {
     setIsFormBuilderOpen(true);
   };
 
-  const handleEditForm = (form: any) => {
+  const handleEditForm = (form: BranchForm) => {
     setEditingFormId(form.id);
-    setFormConfig({ title: form.title, description: '', status: form.status.toLowerCase() as any });
+    setFormConfig({ title: form.title, description: '', status: form.status.toLowerCase() as 'draft' | 'published' });
     setFormFields(form.fields || []);
     setIsFormBuilderOpen(true);
   };
 
   const addField = (type: string) => {
-    const newField = {
-      id: Math.random().toString(36).substr(2, 9),
+    fieldIdCounter.current += 1;
+    const newField: BranchFormField = {
+      id: `field-${fieldIdCounter.current}`,
       type,
       title: '',
       description: '',

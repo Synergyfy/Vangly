@@ -430,7 +430,7 @@ export class AuthService {
 
   // --- Session & JWT Utilities ---
 
-  private async issueSession(
+  async issueSession(
     user: User,
     remember: boolean,
     ip: string,
