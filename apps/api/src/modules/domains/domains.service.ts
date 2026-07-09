@@ -1,25 +1,32 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DatabaseService as PrismaService } from '../../database/database.service';
 import { OrgAuditService } from '../../infra/audit/org-audit.service';
 import { CreateCustomDomainDto, UpdateCustomDomainDto } from './dto/domain.dto';
 import { newId } from '../../common/utils/hash';
 import * as crypto from 'crypto';
+import * as dns from 'dns';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 
 @Injectable()
 export class DomainsService {
   private readonly logger = new Logger(DomainsService.name);
+  private readonly isDev: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: OrgAuditService,
-  ) {}
+    private readonly config: ConfigService,
+  ) {
+    this.isDev = this.config.get<string>('NODE_ENV') !== 'production';
+  }
 
   async list(authUser: AuthUser) {
     return this.prisma.customDomain.findMany({
@@ -131,6 +138,36 @@ export class DomainsService {
     if (!d) throw new NotFoundException('Custom domain not found');
     if (d.status === 'active') return d;
 
+    const challengeHost = `_harvite-challenge.${d.domain}`;
+
+    if (!this.isDev) {
+      try {
+        const records = await dns.promises.resolveTxt(challengeHost);
+        const txtValues = records.flat();
+        const match = txtValues.some((v) => v.trim() === d.verification_token);
+        if (!match) {
+          throw new BadRequestException({
+            error: {
+              code: 'VERIFICATION_FAILED',
+              message: `TXT record not found or token mismatch. Ensure a TXT record exists at "${challengeHost}" with value "${d.verification_token}".`,
+            },
+          });
+        }
+      } catch (err: unknown) {
+        if (err instanceof BadRequestException) throw err;
+        throw new BadRequestException({
+          error: {
+            code: 'VERIFICATION_FAILED',
+            message: `DNS lookup failed for "${challengeHost}". Ensure the domain's DNS is publicly resolvable.`,
+          },
+        });
+      }
+    } else {
+      this.logger.warn(
+        `[domain:mock] Skipping real DNS check for ${d.domain} (NODE_ENV !== production)`,
+      );
+    }
+
     const verifiedAt = new Date();
     const updated = await this.prisma.customDomain.update({
       where: { id },
@@ -152,7 +189,7 @@ export class DomainsService {
       ua: (req?.headers?.['user-agent'] as string) ?? 'unknown',
     });
     this.logger.log(
-      `[domain:mock] verified ${d.domain} for org ${authUser.organization_id}`,
+      `verified ${d.domain} for org ${authUser.organization_id}`,
     );
     return updated;
   }

@@ -220,21 +220,27 @@ export class WalletService {
     if (!loc) throw new NotFoundException('Location not found');
 
     const cost = dto.sms_count * SMS_UNIT_PRICE;
-    const user = await this.prisma.user.findUnique({
-      where: { id: authUser.sub },
-      select: { credits: true },
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: authUser.sub },
+        select: { credits: true },
+      });
+      if (!user || user.credits < cost) {
+        throw new BadRequestException('Insufficient personal credits');
+      }
+      const updatedUser = await tx.user.update({
+        where: { id: authUser.sub },
+        data: { credits: { decrement: cost } },
+      });
+      const updatedLoc = await tx.location.update({
+        where: { id: dto.location_id },
+        data: { sms_credits: { increment: dto.sms_count } },
+      });
+      return { updatedUser, updatedLoc };
     });
-    if (!user || user.credits < cost) {
-      throw new BadRequestException('Insufficient personal credits');
-    }
-    const updatedUser = await this.prisma.user.update({
-      where: { id: authUser.sub },
-      data: { credits: { decrement: cost } },
-    });
-    const updatedLoc = await this.prisma.location.update({
-      where: { id: dto.location_id },
-      data: { sms_credits: { increment: dto.sms_count } },
-    });
+
+    const { updatedUser, updatedLoc } = result;
 
     const job = await this.jobs.enqueue(
       'wallet.sms_purchase',

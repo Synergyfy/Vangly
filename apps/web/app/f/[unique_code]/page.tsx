@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, Suspense } from "react";
 import { use } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -25,6 +25,18 @@ import type { FormField } from "@/types/api/teams";
 import "../first-timer.css";
 
 export default function FirstTimerPage({
+  params,
+}: {
+  params: Promise<{ unique_code: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="first-timer-container"><div style={{ textAlign: "center", padding: "48px 24px", color: "var(--text-tertiary)" }}><Loader2 size={32} className="spinner" style={{ display: "inline", verticalAlign: "middle" }} /> Loading…</div></div>}>
+      <FirstTimerForm params={params} />
+    </Suspense>
+  );
+}
+
+function FirstTimerForm({
   params,
 }: {
   params: Promise<{ unique_code: string }>;
@@ -101,8 +113,8 @@ export default function FirstTimerPage({
         }
       }
       if (field.type === "phone" && answers[field.key]) {
-        const phoneRegex = /^\+?[\d\s\-()]{7,20}$/;
-        if (!phoneRegex.test(answers[field.key])) {
+        const cleaned = answers[field.key].replace(/[^\d+]/g, '').replace(/^(\+)\+/, '$1');
+        if (!/^\+?[1-9]\d{1,14}$/.test(cleaned)) {
           setError(field.key, "Enter a valid phone number.");
           hasError = true;
         }

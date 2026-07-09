@@ -39,7 +39,12 @@ export function usePaystackPayment() {
       setScriptLoaded(true);
       return;
     }
-    if (document.querySelector('script[src="https://js.paystack.co/v1/inline.js"]')) {
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src="https://js.paystack.co/v1/inline.js"]',
+    );
+    if (existingScript) {
+      existingScript.addEventListener('load', () => setScriptLoaded(true));
       return;
     }
 

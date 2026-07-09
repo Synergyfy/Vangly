@@ -75,7 +75,6 @@ import {
 } from "@/services/manage-organization";
 import { exportMembersUrl, exportFormResponsesUrl } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
-import { getAccessToken } from "@/lib/api/auth-token";
 import type {
   DashboardTimeframe,
   LocationDashboardEntity,
@@ -167,9 +166,8 @@ function downloadBlob(blob: Blob, filename: string) {
 }
 
 async function downloadCsv(url: string, fallbackName: string) {
-  const token = getAccessToken();
   const res = await fetch(url, {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    credentials: 'include',
   });
   if (!res.ok) {
     throw new ApiError(res.status, {

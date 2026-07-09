@@ -1,9 +1,13 @@
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DatabaseService } from '../database/database.service';
 import { User } from '@prisma/client';
+import * as fs from 'fs';
+import * as path from 'path';
 import * as jwt from 'jsonwebtoken';
+import * as crypto from 'crypto';
 import { hashSecret, newId } from '../common/utils/hash';
+import { SmsService } from '../infra/sms/sms.service';
 import {
   isValidPinFormat,
   validatePinPolicy,
@@ -11,14 +15,21 @@ import {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   private readonly jwtSecret: string;
   private readonly refreshSecret: string;
   private readonly accessTtl: string;
   private readonly refreshTtlDays: number;
 
+  private readonly resetOtps = new Map<
+    string,
+    { otp: string; expiresAt: Date }
+  >();
+
   constructor(
     private readonly db: DatabaseService,
     private readonly config: ConfigService,
+    private readonly sms: SmsService,
   ) {
     const accessSecret = this.config.get<string>('JWT_ACCESS_SECRET');
     const refreshSecret = this.config.get<string>('JWT_REFRESH_SECRET');
@@ -239,7 +250,7 @@ export class AuthService {
   async saveBrand(
     token: string,
     primaryColor: string,
-    logoFilename: string | undefined,
+    file: { originalname: string; buffer: Buffer; mimetype: string } | undefined,
   ) {
     const session = await this.verifyOnboardingToken(token);
 
@@ -256,9 +267,18 @@ export class AuthService {
     }
 
     const orgId = this.generateId('org');
-    const logoUrl = logoFilename
-      ? `https://cdn.harvite.app/${orgId}/${logoFilename}`
-      : `https://cdn.harvite.app/${orgId}/logo.png`;
+    let logoUrl: string;
+    if (file) {
+      const uploadDir = path.join(process.cwd(), 'uploads', orgId);
+      fs.mkdirSync(uploadDir, { recursive: true });
+      const ext = path.extname(file.originalname) || '.png';
+      const filename = `logo${ext}`;
+      const filePath = path.join(uploadDir, filename);
+      fs.writeFileSync(filePath, file.buffer);
+      logoUrl = `/uploads/${orgId}/${filename}`;
+    } else {
+      logoUrl = `https://cdn.harvite.app/${orgId}/logo.png`;
+    }
 
     const newToken = this.generateId('obt');
     const tokenExpires = new Date();
@@ -769,8 +789,50 @@ export class AuthService {
       where: { phone },
     });
     if (!user) {
-      return { onboarding_token: this.generateId('obt') };
+      return { message: 'If an account exists with this phone, an OTP has been sent.' };
     }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+    this.resetOtps.set(phone, { otp, expiresAt });
+
+    try {
+      await this.sms.send({
+        organizationId: '',
+        locationId: null,
+        to: phone,
+        body: `Your Harvite PIN reset code is: ${otp}. It expires in 5 minutes.`,
+        template: 'pin_reset',
+        actorUserId: user.id,
+      });
+    } catch (err) {
+      this.logger.warn(`SMS send failed for PIN reset to ${phone}: ${(err as Error).message}`);
+    }
+
+    return { message: 'If an account exists with this phone, an OTP has been sent.', otp_expires_in: 300 };
+  }
+
+  async verifyResetOtp(phone: string, otp: string) {
+    const user = await this.db.user.findUnique({
+      where: { phone },
+    });
+    if (!user) {
+      throw new HttpException(
+        { error: { code: 'NOT_FOUND', message: 'User not found.' } },
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const record = this.resetOtps.get(phone);
+    if (!record || record.otp !== otp || record.expiresAt < new Date()) {
+      this.resetOtps.delete(phone);
+      throw new HttpException(
+        { error: { code: 'VALIDATION_ERROR', message: 'Invalid or expired OTP.' } },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    this.resetOtps.delete(phone);
 
     const onboardingId = this.generateId('ob_reset');
     const token = this.generateId('obt');
@@ -789,9 +851,7 @@ export class AuthService {
       },
     });
 
-    return {
-      onboarding_token: token,
-    };
+    return { onboarding_token: token };
   }
 
   async resetPin(

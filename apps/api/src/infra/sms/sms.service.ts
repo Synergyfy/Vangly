@@ -29,15 +29,20 @@ export class SmsService {
   async send(input: SendSmsInput): Promise<SendSmsResult> {
     let creditsAfter = 0;
     if (input.locationId) {
-      const location = await this.db.location.findUnique({
-        where: { id: input.locationId },
+      const updated = await this.db.location.update({
+        where: { id: input.locationId, sms_credits: { gt: 0 } },
+        data: { sms_credits: { decrement: 1 } },
         select: { sms_credits: true },
       });
-      const current = location?.sms_credits ?? 0;
-      if (current <= 0) {
+      if (!updated) {
+        const location = await this.db.location.findUnique({
+          where: { id: input.locationId },
+          select: { sms_credits: true },
+        });
+        const current = location?.sms_credits ?? 0;
         await this.audit(input, 'insufficient_credits', current);
         this.logger.warn(
-          `[sms:mock] Insufficient credits for org=${input.organizationId} loc=${input.locationId} -> ${input.to}`,
+          `Insufficient credits for org=${input.organizationId} loc=${input.locationId} -> ${input.to}`,
         );
         throw new HttpException(
           {
@@ -49,11 +54,7 @@ export class SmsService {
           HttpStatus.PAYMENT_REQUIRED,
         );
       }
-      await this.db.location.update({
-        where: { id: input.locationId },
-        data: { sms_credits: { decrement: 1 } },
-      });
-      creditsAfter = current - 1;
+      creditsAfter = updated.sms_credits;
     }
 
     const logId = await this.audit(input, 'sent', creditsAfter);

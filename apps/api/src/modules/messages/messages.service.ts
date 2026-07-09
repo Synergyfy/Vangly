@@ -217,7 +217,21 @@ export class MessagesService {
       throw new ForbiddenException('Cannot send from this location');
     }
 
+    const recipientCount = dto.recipients.length;
+    if (locationId) {
+      const loc = await this.prisma.location.findUnique({
+        where: { id: locationId },
+        select: { sms_credits: true },
+      });
+      if (!loc || loc.sms_credits < recipientCount) {
+        throw new BadRequestException(
+          `Insufficient SMS credits. Available: ${loc?.sms_credits ?? 0}, Required: ${recipientCount}`,
+        );
+      }
+    }
+
     const results: Array<{ phone: string; ok: boolean; error?: string }> = [];
+    const successfulPhones: string[] = [];
     for (const r of dto.recipients) {
       const phone = this.matcher.normalizePhone(r.phone);
       try {
@@ -238,12 +252,7 @@ export class MessagesService {
           sourceUserId: authUser.sub,
           sourceKind: locationId ? 'branch_qr' : 'worker',
         });
-        await this.prisma.contact
-          .updateMany({
-            where: { organization_id: authUser.organization_id!, phone },
-            data: { last_messaged_at: new Date() },
-          })
-          .catch(() => undefined);
+        successfulPhones.push(phone);
         results.push({ phone, ok: true });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'send failed';
@@ -253,6 +262,16 @@ export class MessagesService {
           error: message,
         });
       }
+    }
+
+    if (successfulPhones.length > 0) {
+      await this.prisma.contact.updateMany({
+        where: {
+          organization_id: authUser.organization_id!,
+          phone: { in: successfulPhones },
+        },
+        data: { last_messaged_at: new Date() },
+      }).catch(() => undefined);
     }
 
     await this.audit.log({

@@ -10,6 +10,7 @@ import { Prisma } from '@prisma/client';
 import * as crypto from 'crypto';
 import { DatabaseService } from '../../database/database.service';
 import { FormsService } from '../forms/forms.service';
+import { FormFieldDto } from '../forms/dto';
 import { SmsService } from '../../infra/sms/sms.service';
 import { ContactMatchService } from '../contacts/contact-match.service';
 import { newId } from '../../common/utils/hash';
@@ -241,13 +242,18 @@ export class PublicFormsService {
     }
 
     if (this.contactMatcher) {
-      const phone = (answers['phone'] ??
-        answers['Phone'] ??
-        answers['mobile']) as string | undefined;
+      const fields = (form.fields as unknown as FormFieldDto[]) ?? [];
+      const phoneField = fields.find((f) => f.type === 'phone');
+      const phone = phoneField
+        ? (answers[phoneField.key] as string | undefined)
+        : ((answers['phone'] ?? answers['Phone'] ?? answers['mobile']) as string | undefined);
       if (typeof phone === 'string' && phone.trim().length > 0) {
-        const name = (answers['name'] ??
-          answers['Name'] ??
-          answers['full_name']) as string | undefined;
+        const nameField = fields.find(
+          (f) => f.type === 'text' && /name/i.test(f.label ?? ''),
+        );
+        const name = nameField
+          ? (answers[nameField.key] as string | undefined)
+          : ((answers['name'] ?? answers['Name'] ?? answers['full_name']) as string | undefined);
         try {
           let resolvedWorkerId = meta.workerId;
           if (!resolvedWorkerId && meta.workerName) {

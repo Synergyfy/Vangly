@@ -25,6 +25,7 @@ import {
   OnboardingLocationDto,
   LoginDto,
   ForgotPinDto,
+  VerifyResetOtpDto,
   ResetPinDto,
   SetupPinDto,
   UpdateMeDto,
@@ -40,6 +41,7 @@ interface MulterFile {
   mimetype: string;
   size: number;
   originalname: string;
+  buffer: Buffer;
 }
 
 interface AuthenticatedRequest extends express.Request {
@@ -180,7 +182,7 @@ export class AuthController {
     return this.authService.saveBrand(
       body.onboarding_token,
       body.primary_color,
-      file ? file.originalname : undefined,
+      file ? { originalname: file.originalname, buffer: file.buffer, mimetype: file.mimetype } : undefined,
     );
   }
 
@@ -360,6 +362,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async forgotPin(@Body() body: ForgotPinDto) {
     return this.authService.forgotPin(body.phone);
+  }
+
+  @Post('verify-reset-otp')
+  @HttpCode(HttpStatus.OK)
+  async verifyResetOtp(@Body() body: VerifyResetOtpDto) {
+    return this.authService.verifyResetOtp(body.phone, body.otp);
   }
 
   @Post('reset-pin')

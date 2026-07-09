@@ -103,10 +103,11 @@ export class FormsService {
     }
     if (
       !roleScope.isSuper &&
-      form.location_id !== roleScope.branchId &&
-      form.team_id === 'General'
+      form.location_id !== roleScope.branchId
     ) {
-      // branch admin not at form's location: still allowed for own org
+      throw new ForbiddenException({
+        error: { code: 'FORBIDDEN', message: 'Access denied to this branch form.' },
+      });
     }
     return this.decorateForm(form);
   }
@@ -681,7 +682,9 @@ export class FormsService {
       case 'email':
         return typeof v === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
       case 'phone':
-        return typeof v === 'string' && /^\+?[1-9]\d{1,14}$/.test(v);
+        if (typeof v !== 'string') return false;
+        const cleaned = v.replace(/[^\d+]/g, '').replace(/^(\+)\+/, '$1');
+        return /^\+?[1-9]\d{1,14}$/.test(cleaned);
       case 'rating':
         return typeof v === 'number' && v >= 0 && v <= 5;
       case 'date':

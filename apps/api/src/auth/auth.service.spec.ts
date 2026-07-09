@@ -7,6 +7,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { DatabaseModule } from '../database/database.module';
 import { DatabaseService } from '../database/database.service';
+import { SmsModule } from '../infra/sms/sms.module';
 import { envValidationSchema } from '../config/env.validation';
 
 describe('AuthService Integration Tests', () => {
@@ -23,6 +24,7 @@ describe('AuthService Integration Tests', () => {
           validationOptions: { abortEarly: false, allowUnknown: true },
         }),
         DatabaseModule,
+        SmsModule,
       ],
       providers: [AuthService],
     }).compile();
@@ -71,7 +73,11 @@ describe('AuthService Integration Tests', () => {
     const obt3 = subdomainRes.onboarding_token;
 
     // 5. Save Brand
-    const brandRes = await service.saveBrand(obt3, '#007AFF', 'my_logo.png');
+    const brandRes = await service.saveBrand(obt3, '#007AFF', {
+      originalname: 'my_logo.png',
+      buffer: Buffer.from('fake-png-content'),
+      mimetype: 'image/png',
+    });
     expect(brandRes.primary_color).toBe('#007AFF');
     const obt4 = brandRes.onboarding_token;
 
@@ -195,9 +201,15 @@ describe('AuthService Integration Tests', () => {
   it('should enforce last 3 PIN history rule on reset-pin', async () => {
     const phone = '+2348000000000';
 
-    // Request reset PIN
+    // Request reset PIN (OTP is stored in-memory)
     const resetSession = await service.forgotPin(phone);
-    const token = resetSession.onboarding_token;
+    expect(resetSession.message).toBeDefined();
+
+    // Verify OTP to get the onboarding token
+    const otpRecord = service['resetOtps'].get(phone);
+    expect(otpRecord).toBeDefined();
+    const verifyRes = await service.verifyResetOtp(phone, otpRecord!.otp);
+    const token = verifyRes.onboarding_token;
 
     // Cannot reset to current PIN (1234)
     await expect(
