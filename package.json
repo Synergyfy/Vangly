@@ -1,11 +1,11 @@
 {
-"name": "harvite-workspace",
+  "name": "harvite-workspace",
   "version": "1.0.0",
   "private": true,
   "description": "",
   "scripts": {
-    "dev": "turbo run dev",
-    "build": "turbo run build",
+    "dev": "node init && turbo run dev",
+    "build": "node init && turbo run build",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "db:generate": "turbo run db:generate"

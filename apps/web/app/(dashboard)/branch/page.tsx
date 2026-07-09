@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense, useRef } from 'react';
+import React, { useState, useEffect, useMemo, Suspense, useRef } from 'react';
 
 interface BranchFormField {
   id: string;
@@ -196,7 +196,6 @@ function BranchDashboardContent() {
     conversions: '0%'
   };
 
-/* eslint-disable react-hooks/set-state-in-effect */
   const [forms, setForms] = useState<BranchForm[]>([]);
 
   useEffect(() => {
@@ -209,12 +208,19 @@ function BranchDashboardContent() {
         responses: f.analytics_submissions ?? 0,
         lastModified: f.updated_at,
         access: f.distribution?.mode === 'public' ? 'Public' : 'Members Only',
-        fields: f.fields ?? [],
-        distribution: f.distribution ?? {},
+        fields: (f.fields ?? []).map((ff) => ({
+          id: ff.key,
+          type: ff.type ?? 'text',
+          title: ff.label,
+          description: ff.help_text ?? '',
+          required: ff.required ?? false,
+          showDescription: false,
+          options: ff.options?.map((o) => o.label ?? o.value) ?? [],
+        })),
+        distribution: (f.distribution ?? {}) as Record<string, unknown>,
       })));
     }
   }, [formsQuery.data]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const teamsData = (teamsQuery.data?.data ?? []).map((t) => ({
     id: t.id,
@@ -322,7 +328,7 @@ function BranchDashboardContent() {
     if (editingFormId) {
       setForms(forms.map(f => f.id === editingFormId ? { ...f, title: formConfig.title || 'Untitled Form', status: isDraft ? 'Draft' : 'Active', fields: formFields } : f));
     } else {
-      const newForm = {
+      const newForm: BranchForm = {
         id: Math.random().toString(36).substr(2, 9),
         title: formConfig.title || 'Untitled Form',
         type: 'Outreach',
@@ -330,7 +336,8 @@ function BranchDashboardContent() {
         responses: 0,
         lastModified: 'Just now',
         access: 'Public',
-        fields: formFields
+        fields: formFields,
+        distribution: {},
       };
       setForms([newForm, ...forms]);
     }
