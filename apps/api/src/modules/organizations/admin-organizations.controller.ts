@@ -95,12 +95,18 @@ export class AdminOrganizationsController {
 
     const isProd = this.config.get<string>('NODE_ENV') === 'production';
     const refreshTtlSec = (this.config.get<number>('JWT_REFRESH_TTL_DAYS') ?? 7) * 86400;
-    const base = {
-      httpOnly: true,
-      sameSite: 'lax' as const,
-      secure: isProd,
-      path: '/',
-    };
+    const cookieDomain = (this.config.get<string>('COOKIE_DOMAIN') ?? '').trim();
+    // Sibling-subdomain auth (ev.qrthrive.com ↔ ev-api.qrthrive.com) needs
+    // SameSite=None + Secure + shared Domain in prod; host-only Lax in dev.
+    const base = isProd
+      ? {
+          httpOnly: true,
+          sameSite: 'none' as const,
+          secure: true,
+          path: '/',
+          ...(cookieDomain ? { domain: cookieDomain } : {}),
+        }
+      : { httpOnly: true, sameSite: 'lax' as const, secure: false, path: '/' };
     res.cookie('harvite_access', result.access_token, { ...base, maxAge: 900 * 1000 });
     res.cookie('harvite_refresh', result.refresh_token, { ...base, maxAge: refreshTtlSec * 1000 });
 

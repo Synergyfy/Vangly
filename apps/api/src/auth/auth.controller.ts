@@ -75,6 +75,34 @@ export class AuthController {
   }
 
   /**
+   * Base flags for the httpOnly auth cookies.
+   * Prod serves frontend and API on sibling subdomains
+   * (ev.qrthrive.com ↔ ev-api.qrthrive.com), so cross-site XHR must carry
+   * cookies: SameSite=None + Secure + Domain=.qrthrive.com (via COOKIE_DOMAIN).
+   * SameSite=None requires Secure, hence secure is forced in prod.
+   * Dev keeps host-only Lax cookies.
+   */
+  private get cookieBase(): {
+    httpOnly: true;
+    sameSite: 'lax' | 'none';
+    secure: boolean;
+    path: string;
+    domain?: string;
+  } {
+    if (this.isProd) {
+      const domain = (this.config.get<string>('COOKIE_DOMAIN') ?? '').trim();
+      return {
+        httpOnly: true,
+        sameSite: 'none' as const,
+        secure: true,
+        path: '/',
+        ...(domain ? { domain } : {}),
+      };
+    }
+    return { httpOnly: true, sameSite: 'lax' as const, secure: false, path: '/' };
+  }
+
+  /**
    * Sets httpOnly auth cookies on the response.
    * accessTtlSec  — lifetime of the access cookie (seconds)
    * refreshTtlSec — lifetime of the refresh cookie (seconds)
@@ -86,12 +114,7 @@ export class AuthController {
     accessTtlSec: number,
     refreshTtlSec: number,
   ): void {
-    const base = {
-      httpOnly: true,
-      sameSite: 'lax' as const,
-      secure: this.isProd,
-      path: '/',
-    };
+    const base = this.cookieBase;
     res.cookie(COOKIE_ACCESS, accessToken, {
       ...base,
       maxAge: accessTtlSec * 1000,
@@ -102,14 +125,9 @@ export class AuthController {
     });
   }
 
-  /** Clears both auth cookies. */
+  /** Clears both auth cookies (flags must match the set flags). */
   private clearAuthCookies(res: express.Response): void {
-    const base = {
-      httpOnly: true,
-      sameSite: 'lax' as const,
-      secure: this.isProd,
-      path: '/',
-    };
+    const base = this.cookieBase;
     res.clearCookie(COOKIE_ACCESS, base);
     res.clearCookie(COOKIE_REFRESH, base);
   }
