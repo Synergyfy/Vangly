@@ -17,6 +17,10 @@ export const envValidationSchema = Joi.object({
     .allow('')
     .default('http://localhost:3000,http://localhost:3001'),
 
+  // Prod cross-subdomain auth cookies (ev.qrthrive.com ↔ ev-api.qrthrive.com).
+  // Empty in dev (host-only cookies); set to ".qrthrive.com" in production.
+  COOKIE_DOMAIN: Joi.string().allow('').default(''),
+
   BODY_JSON_LIMIT: Joi.string().default('100kb'),
 
   THROTTLE_TTL_MS: Joi.number().integer().min(1000).default(60_000),
@@ -36,6 +40,7 @@ export interface AppConfig {
   JWT_ACCESS_TTL: string;
   JWT_REFRESH_TTL_DAYS: number;
   CORS_ORIGINS: string;
+  COOKIE_DOMAIN: string;
   BODY_JSON_LIMIT: string;
   THROTTLE_TTL_MS: number;
   THROTTLE_LIMIT: number;
