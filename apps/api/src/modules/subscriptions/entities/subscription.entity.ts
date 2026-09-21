@@ -10,7 +10,7 @@ export class SubscriptionPlanEntity {
   @Expose() @ApiProperty() color!: string;
   @Expose() @ApiProperty() limit_loc!: number;
   @Expose() @ApiProperty() disabled!: boolean;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
 }
 
 @Exclude()

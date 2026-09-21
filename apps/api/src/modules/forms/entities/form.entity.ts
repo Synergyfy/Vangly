@@ -22,7 +22,7 @@ export class FormEntity {
   @Expose() @ApiProperty() analytics_submissions!: number;
   @Expose() @ApiProperty() team_id!: string;
   @Expose() @ApiProperty() location_id!: string;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
   @Expose() @ApiPropertyOptional({ nullable: true }) published_at?: string;
   @Expose() @ApiPropertyOptional({ nullable: true }) updated_at?: string;
   @Expose() @ApiProperty() public_url!: string;

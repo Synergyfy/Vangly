@@ -14,9 +14,6 @@ export interface User {
 }
 
 export interface AuthResponse {
-  access_token: string;
-  refresh_token: string;
-  expires_in: number;
   user: User;
 }
 
@@ -31,6 +28,16 @@ export interface ForgotPinInput {
 }
 
 export interface ForgotPinResponse {
+  message: string;
+  otp_expires_in: number;
+}
+
+export interface VerifyResetOtpInput {
+  phone: string;
+  otp: string;
+}
+
+export interface VerifyResetOtpResponse {
   onboarding_token: string;
 }
 
@@ -41,6 +48,11 @@ export interface ResetPinInput {
 
 export interface ResetPinResponse {
   success: true;
+}
+
+export interface SetupPinInput {
+  new_pin: string;
+  current_pin?: string;
 }
 
 export interface RefreshInput {

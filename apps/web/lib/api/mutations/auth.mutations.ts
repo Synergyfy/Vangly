@@ -4,6 +4,8 @@ import {
   login as loginFn,
   logout as logoutFn,
   resetPin as resetPinFn,
+  setupPin as setupPinFn,
+  verifyResetOtp as verifyResetOtpFn,
 } from "../endpoints/auth";
 import type {
   ForgotPinInput,
@@ -11,22 +13,32 @@ import type {
   LoginInput,
   ResetPinInput,
   ResetPinResponse,
-  AuthResponse,
+  SetupPinInput,
+  VerifyResetOtpInput,
+  VerifyResetOtpResponse,
+  User,
 } from "@/types/api/auth";
 
 export const authMutations = {
   login: () =>
-    mutationOptions<AuthResponse, Error, LoginInput>({
+    mutationOptions<{ user: User }, Error, LoginInput>({
       mutationFn: (input) => loginFn(input),
     }),
   logout: () =>
     mutationOptions<void, Error, void>({
-      // The refresh cookie is sent automatically — no body needed.
       mutationFn: () => logoutFn(),
     }),
   forgotPin: () =>
     mutationOptions<ForgotPinResponse, Error, ForgotPinInput>({
       mutationFn: (input) => forgotPinFn(input),
+    }),
+  setupPin: () =>
+    mutationOptions<void, Error, SetupPinInput>({
+      mutationFn: (input) => setupPinFn(input),
+    }),
+  verifyResetOtp: () =>
+    mutationOptions<VerifyResetOtpResponse, Error, VerifyResetOtpInput>({
+      mutationFn: (input) => verifyResetOtpFn(input),
     }),
   resetPin: () =>
     mutationOptions<ResetPinResponse, Error, ResetPinInput>({

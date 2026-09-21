@@ -20,7 +20,7 @@ import type {
   OnboardingSubdomainResponse,
   OnboardingTokenResponse,
 } from "@/types/api/onboarding";
-import type { AuthResponse } from "@/types/api/auth";
+import type { User } from "@/types/api/auth";
 
 export const onboardingMutations = {
   start: () =>
@@ -44,7 +44,7 @@ export const onboardingMutations = {
       mutationFn: (input) => createLocationFn(input),
     }),
   complete: () =>
-    mutationOptions<AuthResponse, Error, OnboardingCompleteInput>({
+    mutationOptions<{ user: User }, Error, OnboardingCompleteInput>({
       mutationFn: (input) => completeOnboardingFn(input),
     }),
 };

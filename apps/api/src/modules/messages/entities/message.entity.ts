@@ -23,7 +23,7 @@ export class MessageTemplateEntity {
   @ApiProperty({ enum: ['strict', 'flexible', 'open'] })
   mode!: string;
   @Expose() @ApiProperty() created_by!: string;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
   @Expose() @ApiProperty() updated_at!: string;
 }
 

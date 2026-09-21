@@ -20,5 +20,5 @@ export class AdminUserEntity {
   @Expose() @ApiProperty() credits!: number;
   @Expose() @ApiProperty() invites_count!: number;
   @Expose() @ApiProperty() suspended!: boolean;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
 }

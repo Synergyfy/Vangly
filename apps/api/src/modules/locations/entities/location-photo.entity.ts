@@ -43,6 +43,6 @@ export class LocationWithStatsEntity {
   @Expose()
   @ApiProperty({ type: LocationStatsEntity })
   stats!: LocationStatsEntity;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
   @Expose() @ApiProperty() updated_at!: string;
 }

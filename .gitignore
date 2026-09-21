@@ -6,6 +6,10 @@ node_modules/
 .env
 .env.local
 .env.*.local
+.env.prod
+
+# local secrets (VPS details, never commit)
+vps.txt
 .next/
 out/
 build

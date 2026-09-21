@@ -189,7 +189,12 @@ export class WalletService {
         ip: req?.ip ?? 'unknown',
         ua: (req?.headers?.['user-agent'] as string) ?? null,
       });
-      return tx;
+      return {
+        owner_type: 'location' as const,
+        owner_id: dto.location_id,
+        balance: updated.sms_credits,
+        currency: 'sms_credits',
+      };
     }
 
     const user = await this.prisma.user.findFirst({
@@ -230,7 +235,12 @@ export class WalletService {
       ip: req?.ip ?? 'unknown',
       ua: (req?.headers?.['user-agent'] as string) ?? null,
     });
-    return tx;
+    return {
+      owner_type: 'user' as const,
+      owner_id: user.id,
+      balance: updated.credits,
+      currency: 'credits',
+    };
   }
 
   async purchaseSms(

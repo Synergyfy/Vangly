@@ -49,6 +49,14 @@ export function useForgotPin() {
   return useMutation(authMutations.forgotPin());
 }
 
+export function useSetupPin() {
+  return useMutation(authMutations.setupPin());
+}
+
+export function useVerifyResetOtp() {
+  return useMutation(authMutations.verifyResetOtp());
+}
+
 export function useResetPin() {
   return useMutation(authMutations.resetPin());
 }

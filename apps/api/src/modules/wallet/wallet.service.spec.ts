@@ -92,7 +92,8 @@ describe('WalletService', () => {
       { amount: 100, owner_type: 'location', location_id: 'l1' },
       {},
     );
-    expect(tx.id).toBe('wtx_1');
+    expect(tx.owner_type).toBe('location');
+    expect(tx.balance).toBe(100);
   });
 
   it('topup rejects non-admin workers on location wallet', async () => {

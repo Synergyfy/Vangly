@@ -26,6 +26,6 @@ export class InviteLinkEntity {
   status!: string;
   @Expose() @ApiProperty() url!: string;
   @Expose() @ApiProperty() qr_payload!: string;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
   @Expose() @ApiProperty() updated_at!: string;
 }

@@ -26,8 +26,8 @@ export async function topupWallet(input: TopupWalletInput): Promise<WalletBalanc
   return data;
 }
 
-export async function purchaseSms(input: PurchaseSmsInput): Promise<WalletBalance> {
-  const { data } = await api.post<WalletBalance>(
+export async function purchaseSms(input: PurchaseSmsInput): Promise<{ job_id: string; sms_count: number; cost: number }> {
+  const { data } = await api.post<{ job_id: string; sms_count: number; cost: number }>(
     "/api/wallet/sms-purchase",
     input,
   );

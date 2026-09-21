@@ -18,7 +18,7 @@ interface BranchForm {
   type: string;
   status: string;
   responses: number;
-  lastModified: string;
+  lastModified?: string;
   access: string;
   fields: BranchFormField[];
   distribution: Record<string, unknown>;

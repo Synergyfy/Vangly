@@ -4,6 +4,8 @@ export {
   useLogin,
   useLogout,
   useForgotPin,
+  useVerifyResetOtp,
   useResetPin,
+  useSetupPin,
   type UseAuthResult,
 } from "./hooks";

@@ -2,11 +2,14 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -14,12 +17,14 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { RolesGuard, Roles } from '../../auth/roles.guard';
+import { ConfigService } from '@nestjs/config';
 import { getIpAndUa } from '../../common/utils/request';
 import { paginationFromQuery } from '../../common/utils/paginated';
 import { OrganizationsService } from './organizations.service';
 import { AuthService } from '../../auth/auth.service';
+import { UserEntity } from '../../auth/entities/user.entity';
 
 @ApiTags('admin-organizations')
 @ApiBearerAuth('access-token')
@@ -30,6 +35,7 @@ export class AdminOrganizationsController {
   constructor(
     private readonly service: OrganizationsService,
     private readonly authService: AuthService,
+    private readonly config: ConfigService,
   ) {}
 
   @Get()
@@ -76,13 +82,30 @@ export class AdminOrganizationsController {
   }
 
   @Post(':id/impersonate')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login as organization admin (support impersonation)' })
   async impersonate(
     @Param('id') id: string,
     @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
   ) {
     const user = await this.service.getOrgAdminForImpersonation(id);
     const { ip, ua } = getIpAndUa(req);
-    return this.authService.issueSession(user, false, ip, ua);
+    const result = await this.authService.issueSession(user, false, ip, ua);
+
+    const isProd = this.config.get<string>('NODE_ENV') === 'production';
+    const refreshTtlSec = (this.config.get<number>('JWT_REFRESH_TTL_DAYS') ?? 7) * 86400;
+    const base = {
+      httpOnly: true,
+      sameSite: 'lax' as const,
+      secure: isProd,
+      path: '/',
+    };
+    res.cookie('harvite_access', result.access_token, { ...base, maxAge: 900 * 1000 });
+    res.cookie('harvite_refresh', result.refresh_token, { ...base, maxAge: refreshTtlSec * 1000 });
+
+    return {
+      user: UserEntity.fromUser(result.user),
+    };
   }
 }

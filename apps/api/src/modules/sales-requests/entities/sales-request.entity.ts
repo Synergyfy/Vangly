@@ -12,5 +12,5 @@ export class SalesRequestEntity {
   @Expose() @ApiPropertyOptional({ nullable: true }) needs?: string;
   @Expose() @ApiProperty() org_name!: string;
   @Expose() @ApiProperty() status!: string;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
 }

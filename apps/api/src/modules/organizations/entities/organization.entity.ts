@@ -18,7 +18,7 @@ export class OrganizationEntity {
   @Expose()
   @ApiPropertyOptional({ nullable: true })
   brand?: Record<string, unknown>;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
 }
 
 @Exclude()

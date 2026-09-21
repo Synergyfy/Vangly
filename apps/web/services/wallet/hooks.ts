@@ -31,8 +31,8 @@ export function usePurchaseSms() {
   const qc = useQueryClient();
   return useMutation({
     ...walletMutations.purchaseSms(),
-    onSuccess: (balance) => {
-      qc.setQueryData(walletKeys.balance(), balance);
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: walletKeys.balance() });
       qc.invalidateQueries({ queryKey: walletKeys.transactions.all() });
       qc.invalidateQueries({ queryKey: authKeys.me() });
     },

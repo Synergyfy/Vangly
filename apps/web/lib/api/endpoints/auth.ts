@@ -1,16 +1,18 @@
 import { api } from "../client";
 import type {
-  AuthResponse,
   ForgotPinInput,
   ForgotPinResponse,
   LoginInput,
   ResetPinInput,
   ResetPinResponse,
+  SetupPinInput,
+  VerifyResetOtpInput,
+  VerifyResetOtpResponse,
   User,
 } from "@/types/api/auth";
 
-export async function login(input: LoginInput): Promise<AuthResponse> {
-  const { data } = await api.post<AuthResponse>("/api/auth/login", input);
+export async function login(input: LoginInput): Promise<{ user: User }> {
+  const { data } = await api.post<{ user: User }>("/api/auth/login", input);
   return data;
 }
 
@@ -29,6 +31,18 @@ export async function logout(): Promise<void> {
 export async function forgotPin(input: ForgotPinInput): Promise<ForgotPinResponse> {
   const { data } = await api.post<ForgotPinResponse>(
     "/api/auth/forgot-pin",
+    input,
+  );
+  return data;
+}
+
+export async function setupPin(input: SetupPinInput): Promise<void> {
+  await api.post("/api/auth/setup-pin", input);
+}
+
+export async function verifyResetOtp(input: VerifyResetOtpInput): Promise<VerifyResetOtpResponse> {
+  const { data } = await api.post<VerifyResetOtpResponse>(
+    "/api/auth/verify-reset-otp",
     input,
   );
   return data;

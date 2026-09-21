@@ -12,7 +12,7 @@ import type {
   OnboardingSubdomainResponse,
   OnboardingTokenResponse,
 } from "@/types/api/onboarding";
-import type { AuthResponse } from "@/types/api/auth";
+import type { User } from "@/types/api/auth";
 
 export async function startOnboarding(
   input: OnboardingStartInput,
@@ -73,8 +73,8 @@ export async function createLocation(
 
 export async function completeOnboarding(
   input: OnboardingCompleteInput,
-): Promise<AuthResponse> {
-  const { data } = await api.post<AuthResponse>(
+): Promise<{ user: User }> {
+  const { data } = await api.post<{ user: User }>(
     "/api/auth/onboarding/complete",
     input,
   );

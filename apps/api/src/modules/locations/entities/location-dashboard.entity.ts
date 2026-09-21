@@ -93,7 +93,7 @@ export class SettingsTabEntity {
   @ApiProperty({ required: false, nullable: true, type: () => Object })
   primary_admin?: { id: string; name: string } | null;
   @Expose() @ApiProperty() security_protocol!: string;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
 }
 
 @Exclude()

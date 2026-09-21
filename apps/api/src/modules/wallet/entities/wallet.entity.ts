@@ -39,7 +39,7 @@ export class WalletTransactionEntity {
   @Expose()
   @ApiPropertyOptional({ nullable: true })
   description?: string;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
 }
 
 @Exclude()

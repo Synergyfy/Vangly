@@ -7,7 +7,6 @@ import {
   overrideOrganizationPlan,
   impersonateOrganization,
 } from "@/lib/api/endpoints/admin-organizations";
-import { setTokens } from "@/lib/api/auth-token";
 import { authKeys } from "@/lib/api/queries/auth.keys";
 
 export const adminOrgKeys = {
@@ -75,9 +74,6 @@ export function useImpersonateOrganization() {
   return useMutation({
     mutationFn: impersonateOrganization,
     onSuccess: (data) => {
-      // Store new JWT tokens in cookie/local storage
-      setTokens(data.access_token, data.refresh_token);
-      // Update react-query cache for the current user session
       qc.setQueryData(authKeys.me(), data.user);
     },
   });

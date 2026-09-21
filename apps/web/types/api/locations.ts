@@ -16,7 +16,7 @@ export interface Location {
   address?: string;
   city: string;
   state?: string;
-  country: string;
+  country: string | null;
   description?: string;
   photo_url?: string;
   is_hq: boolean;

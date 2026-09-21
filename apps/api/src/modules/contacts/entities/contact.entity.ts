@@ -29,6 +29,6 @@ export class ContactEntity {
   @Expose()
   @ApiPropertyOptional({ nullable: true })
   last_messaged_at?: string;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
   @Expose() @ApiProperty() updated_at!: string;
 }

@@ -18,7 +18,7 @@ export class TeamEntity {
   @Expose() @ApiProperty() sms_otp_required!: boolean;
   @Expose() @ApiProperty() member_count!: number;
   @Expose() @ApiProperty() form_count!: number;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
   @Expose() @ApiProperty() updated_at!: string;
 }
 
@@ -35,7 +35,7 @@ export class TeamDetailMemberEntity {
   @Expose() @ApiProperty({ type: [String] }) team_admins!: string[];
   @Expose() @ApiProperty() invites_count!: number;
   @Expose() @ApiProperty() is_team_admin!: boolean;
-  @Expose() @ApiProperty() created_at!: string;
+  @Expose({ name: 'createdAt' }) @ApiProperty() created_at!: string;
 }
 
 @Exclude()

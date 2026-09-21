@@ -1,5 +1,5 @@
 import { api } from "../client";
-import type { AuthResponse } from "@/types/api/auth";
+import type { User } from "@/types/api/auth";
 
 export interface AdminOrganizationItem {
   id: string;
@@ -84,7 +84,7 @@ export async function overrideOrganizationPlan(id: string, plan: string): Promis
   return data;
 }
 
-export async function impersonateOrganization(id: string): Promise<AuthResponse> {
-  const { data } = await api.post<AuthResponse>(`/api/admin/organizations/${id}/impersonate`);
+export async function impersonateOrganization(id: string): Promise<{ user: User }> {
+  const { data } = await api.post<{ user: User }>(`/api/admin/organizations/${id}/impersonate`);
   return data;
 }

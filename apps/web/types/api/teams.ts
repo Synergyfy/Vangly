@@ -218,7 +218,7 @@ export interface FormEntity {
   location_id: string;
   created_at: string;
   published_at?: string;
-  updated_at: string;
+  updated_at?: string;
   public_url: string;
   qr_payload: string;
 }
